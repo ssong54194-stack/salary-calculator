@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>연봉 실수령액 계산기</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #e8e6e0; }
+      .card { background: #2a2a28; border-color: rgba(255,255,255,0.1); }
+      .wrap { background: #222220; border-color: rgba(255,255,255,0.08); }
+      .detail-row { border-color: rgba(255,255,255,0.08); }
+      .divider { border-color: rgba(255,255,255,0.08); }
+      .slider-title, .net-label, .card-label, .bar-label, .section-title, .d-label, .monthly-label, .legend-item, .tick { color: #888; }
+      input[type=range]::-webkit-slider-runnable-track { background: #3a3a38; }
+      .bar-track { background: #2a2a28; }
+    }
+
+    .wrap {
+      background: #fff;
+      border-radius: 16px;
+      border: 0.5px solid rgba(0,0,0,0.08);
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 2rem;
+      color: inherit;
+    }
+
+    .slider-section { margin-bottom: 2rem; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.75rem;
+    }
+    .slider-title { font-size: 14px; color: #666; }
+    .slider-value { font-size: 28px; font-weight: 500; }
+    .slider-value span { font-size: 14px; font-weight: 400; color: #888; margin-left: 3px; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(to right, #3B6D11 0%, #3B6D11 var(--pct, 3%), #ddd var(--pct, 3%), #ddd 100%);
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #3B6D11;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #3B6D11;
+      cursor: pointer;
+      border: 2px solid #fff;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 6px;
+      padding: 0 2px;
+    }
+
+    .divider { border: none; border-top: 0.5px solid rgba(0,0,0,0.1); margin: 1.5rem 0; }
+
+    .net-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1.5rem;
+    }
+    .net-label { font-size: 14px; color: #666; }
+    .net-value { font-size: 36px; font-weight: 500; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: #f5f5f3;
+      border-radius: 10px;
+      border: 0.5px solid rgba(0,0,0,0.06);
+      padding: 0.875rem 1rem;
+    }
+    .card-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .card-value { font-size: 18px; font-weight: 500; }
+    .card-value.green { color: #3B6D11; }
+    .card-value.red { color: #A32D2D; }
+
+    .bar-section { margin-bottom: 1.5rem; }
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+    .bar-track {
+      height: 12px;
+      background: #f0efe8;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-seg { height: 100%; transition: width 0.2s ease; }
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #666; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    .section-title { font-size: 13px; font-weight: 500; color: #888; margin-bottom: 10px; letter-spacing: 0.03em; }
+    .detail-rows { display: flex; flex-direction: column; }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 0.5px solid rgba(0,0,0,0.08);
+      font-size: 14px;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .d-label { color: #666; }
+    .d-value { font-weight: 500; }
+    .d-value.minus { color: #A32D2D; }
+
+    .monthly-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0 0;
+    }
+    .monthly-label { font-size: 14px; color: #666; }
+    .monthly-value { font-size: 22px; font-weight: 500; }
+
+    .footer {
+      margin-top: 1.5rem;
+      font-size: 12px;
+      color: #aaa;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>연봉 실수령액 계산기</h1>
+
+  <div class="slider-section">
+    <div class="slider-label">
+      <span class="slider-title">연봉 (세전)</span>
+      <div class="slider-value" id="salaryDisplay">3,000<span>만원</span></div>
+    </div>
+    <input type="range" id="salarySlider" min="1" max="100" step="1" value="3">
+    <div class="slider-ticks">
+      <span>0</span><span>1억</span><span>2억</span><span>3억</span><span>4억</span><span>5억</span><span>6억</span><span>7억</span><span>8억</span><span>9억</span><span>10억</span>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="net-row">
+    <span class="net-label">연간 실수령액</span>
+    <div class="net-value" id="netAnnual">—</div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">월 실수령액</div>
+      <div class="card-value green" id="netMonthly">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">총 공제액 (연)</div>
+      <div class="card-value red" id="totalDeduction">—</div>
+    </div>
+  </div>
+
+  <div class="bar-section">
+    <div class="bar-label-row">
+      <span>공제 비율</span>
+      <span id="deductionRate">—</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-seg" id="barNet" style="background:#3B6D11;"></div>
+      <div class="bar-seg" id="barIncome" style="background:#A32D2D;"></div>
+      <div class="bar-seg" id="barHealth" style="background:#C05A2E;"></div>
+      <div class="bar-seg" id="barPension" style="background:#185FA5;"></div>
+      <div class="bar-seg" id="barEmp" style="background:#3B6D11; opacity:0.5;"></div>
+      <div class="bar-seg" id="barLtc" style="background:#854F0B;"></div>
+    </div>
+    <div class="bar-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#3B6D11;"></div>실수령</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#A32D2D;"></div>소득세+지방세</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#185FA5;"></div>국민연금</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#C05A2E;"></div>건강보험</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#854F0B;"></div>장기요양</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3B6D11; opacity:0.5;"></div>고용보험</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="section-title">월 공제 내역</div>
+  <div class="detail-rows">
+    <div class="detail-row"><span class="d-label">월 세전 급여</span><span class="d-value" id="dGross">—</span></div>
+    <div class="detail-row"><span class="d-label">국민연금 (4.5%, 상한 235,800원)</span><span class="d-value minus" id="dPension">—</span></div>
+    <div class="detail-row"><span class="d-label">건강보험 (3.545%)</span><span class="d-value minus" id="dHealth">—</span></div>
+    <div class="detail-row"><span class="d-label">장기요양보험 (건강보험료 × 12.95%)</span><span class="d-value minus" id="dLtc">—</span></div>
+    <div class="detail-row"><span class="d-label">고용보험 (0.9%)</span><span class="d-value minus" id="dEmp">—</span></div>
+    <div class="detail-row"><span class="d-label">소득세 (누진세율 6~45%)</span><span class="d-value minus" id="dIncome">—</span></div>
+    <div class="detail-row"><span class="d-label">지방소득세 (소득세 × 10%)</span><span class="d-value minus" id="dLocal">—</span></div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="monthly-row">
+    <span class="monthly-label">월 실수령액</span>
+    <span class="monthly-value" id="dNet">—</span>
+  </div>
+
+  <p class="footer">
+    * 부양가족 수, 비과세 항목(식대 등), 각종 소득공제·세액공제는 개인마다 다르므로 실제 수령액과 다소 차이가 있을 수 있습니다.<br>
+    * 정확한 금액은 국세청 세금계산기 또는 급여명세서를 기준으로 확인하세요.
+  </p>
+</div>
+
+<script>
+  const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+
+  function fmtWon(n) {
+    const eok = Math.floor(n / 100000000);
+    const man = Math.round((n % 100000000) / 10000);
+    if (eok > 0 && man > 0) return eok + '억 ' + man.toLocaleString('ko-KR') + '만원';
+    if (eok > 0) return eok + '억원';
+    return man.toLocaleString('ko-KR') + '만원';
+  }
+
+  function calcTax(monthlyGross) {
+    const pension = Math.min(monthlyGross * 0.045, 235800);
+    const health = monthlyGross * 0.03545;
+    const ltc = health * 0.1295;
+    const emp = monthlyGross * 0.009;
+    const totalSocial = pension + health + ltc + emp;
+    const taxableMonthly = monthlyGross - totalSocial;
+    const taxableAnnual = taxableMonthly * 12;
+    const stdDeduction = Math.min(taxableAnnual * 0.15, 9000000);
+    const personalDeduction = 1500000;
+    const base = Math.max(taxableAnnual - stdDeduction - personalDeduction, 0);
+
+    let annualTax = 0;
+    if (base <= 14000000)        annualTax = base * 0.06;
+    else if (base <= 50000000)   annualTax = 840000 + (base - 14000000) * 0.15;
+    else if (base <= 88000000)   annualTax = 6240000 + (base - 50000000) * 0.24;
+    else if (base <= 150000000)  annualTax = 15360000 + (base - 88000000) * 0.35;
+    else if (base <= 300000000)  annualTax = 37060000 + (base - 150000000) * 0.38;
+    else if (base <= 500000000)  annualTax = 94060000 + (base - 300000000) * 0.40;
+    else if (base <= 1000000000) annualTax = 174060000 + (base - 500000000) * 0.42;
+    else                         annualTax = 384060000 + (base - 1000000000) * 0.45;
+
+    const incomeTax = Math.max(annualTax / 12, 0);
+    const localTax = incomeTax * 0.1;
+    return { pension, health, ltc, emp, incomeTax, localTax };
+  }
+
+  function update() {
+    const slider = document.getElementById('salarySlider');
+    const v = parseInt(slider.value);
+    const annualSalary = v * 10000000;
+    const monthlyGross = annualSalary / 12;
+    const pct = ((v - 1) / 99 * 100).toFixed(1);
+    slider.style.setProperty('--pct', pct + '%');
+
+    document.getElementById('salaryDisplay').innerHTML = fmtWon(annualSalary);
+
+    const { pension, health, ltc, emp, incomeTax, localTax } = calcTax(monthlyGross);
+    const totalMonthlyDed = pension + health + ltc + emp + incomeTax + localTax;
+    const monthlyNet = monthlyGross - totalMonthlyDed;
+    const annualNet = monthlyNet * 12;
+    const annualDed = totalMonthlyDed * 12;
+    const dedRate = (totalMonthlyDed / monthlyGross * 100).toFixed(1);
+
+    document.getElementById('netAnnual').textContent = fmtWon(annualNet);
+    document.getElementById('netMonthly').textContent = fmtWon(monthlyNet);
+    document.getElementById('totalDeduction').textContent = fmtWon(annualDed);
+    document.getElementById('deductionRate').textContent = dedRate + '%';
+
+    const netPct = monthlyNet / monthlyGross * 100;
+    const inPct  = (incomeTax + localTax) / monthlyGross * 100;
+    const hePct  = health / monthlyGross * 100;
+    const pePct  = pension / monthlyGross * 100;
+    const emPct  = emp / monthlyGross * 100;
+    const ltcPct = ltc / monthlyGross * 100;
+
+    document.getElementById('barNet').style.width    = netPct + '%';
+    document.getElementById('barIncome').style.width = inPct + '%';
+    document.getElementById('barHealth').style.width = hePct + '%';
+    document.getElementById('barPension').style.width = pePct + '%';
+    document.getElementById('barEmp').style.width    = emPct + '%';
+    document.getElementById('barLtc').style.width    = ltcPct + '%';
+
+    document.getElementById('dGross').textContent   = fmt(monthlyGross) + '원';
+    document.getElementById('dPension').textContent = '-' + fmt(pension) + '원';
+    document.getElementById('dHealth').textContent  = '-' + fmt(health) + '원';
+    document.getElementById('dLtc').textContent     = '-' + fmt(ltc) + '원';
+    document.getElementById('dEmp').textContent     = '-' + fmt(emp) + '원';
+    document.getElementById('dIncome').textContent  = '-' + fmt(incomeTax) + '원';
+    document.getElementById('dLocal').textContent   = '-' + fmt(localTax) + '원';
+    document.getElementById('dNet').textContent     = fmt(monthlyNet) + '원';
+  }
+
+  document.getElementById('salarySlider').addEventListener('input', update);
+  update();
+</script>
+</body>
+</html>
